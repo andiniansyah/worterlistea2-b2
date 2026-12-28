@@ -1409,6 +1409,26 @@
       });
     }
     const MCQ_CURATED_DISTRACTORS = QUIZ_SOURCE_DATA.MCQ_CURATED_DISTRACTORS || {};
+    function mcqVerbMode(v, info) {
+      return String(info.answerId || "").startsWith("Trennbare Vorsilbe von ") ? "particle" : "word";
+    }
+    function mcqSurfaceForCandidate(candidate, target, info) {
+      const lemma = quizLemma(candidate);
+      if (candidate.pos !== target.pos) return lemma;
+
+      const answer = normalizeAnswer(info.answer);
+      const targetLemma = normalizeAnswer(quizLemma(target));
+      if (!answer || answer === targetLemma || target.pos === "Verben" && mcqVerbMode(target, info) === "particle") return lemma;
+
+      const ending = answer.match(/(st|t|e|en|n|s|er|es|em)$/)?.[1];
+      if (!ending) return lemma;
+      const forms = generatedWordForms(candidate, quizWordVariants(candidate));
+      const form = forms.find(value => {
+        const normalized = normalizeAnswer(value);
+        return normalized !== normalizeAnswer(lemma) && normalized.endsWith(ending);
+      });
+      return form || lemma;
+    }
     function makeWordOptions(v, info) {
       const theme = inferQuizTheme(info.prompt, WORD_THEME_INDEX.get(v.key) || vocabTheme(v));
       const correct = { value: v.key, label: info.answer, id: info.answerId || v.id || "", theme };
